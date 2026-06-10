@@ -39,7 +39,7 @@ written as a learning project. The README explains how to run it.
 ## Build / run
 
 ```sh
-bun install
+pnpm install
 bun run start
 bun run typecheck
 bun test

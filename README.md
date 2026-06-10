@@ -1,4 +1,5 @@
 # Harness para Agente de Código en TypeScript
+# Conocido como Dr. Jumba Jookiba
 
 Un harness para agente de código pequeño y modificable, desarrollado en TypeScript con Bun.js, basado en la implementación en Go de `byo-coding-agent/`. Este es un proyecto de aprendizaje que demuestra cómo funcionan internamente los agentes de código.
 
@@ -13,10 +14,10 @@ Un harness para agente de código pequeño y modificable, desarrollado en TypeSc
 ```bash
 # Clonar el repositorio
 git clone <url-del-repositorio>
-cd TS_agent
+cd TS_harness
 
 # Instalar dependencias
-bun install
+pnpm install
 
 # Copiar el archivo de entorno y agregar su clave de API
 cp .env.example .env
