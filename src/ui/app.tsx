@@ -35,7 +35,7 @@ export const App: React.FC<AppProps> = ({ agent, commands, systemPrompt }) => {
   useEffect(() => {
     setMessages([{
       role: 'system',
-      content: `TypeScript Coding Agent Harness\nEscribe /help para ver los comandos disponibles.\n`,
+      content: `Dr. Jumba Jookiba a tus servicio\nEscribe /help para ver los comandos disponibles.\nRecuerda que mis experimentos pueden ser impredecibles, así que ten cuidado con lo que me pides.`,
     }]);
   }, []);
 
