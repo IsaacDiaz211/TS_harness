@@ -32,6 +32,18 @@ export class Agent {
   maxTurns: number;
   confirm: ConfirmCallback | null;
   private messages: Message[] = [];
+  // Métricas
+  private totalQueries = 0;
+  private totalTurns = 0;
+  private totalResponseTime = 0;
+
+  private toolExecutions = 0;
+  private successfulToolExecutions = 0;
+
+  private maxObservedTurns = 0;
+  private totalToolsPerQuery = 0;
+  // Herramientas usadas por nombre
+  private toolUsage: Record<string, number> = {};
 
   constructor(config: AgentConfig) {
     this.provider = config.provider;
@@ -49,22 +61,40 @@ export class Agent {
    * @returns Texto de respuesta del modelo
    */
   async send(input: string): Promise<string> {
+    const startTime = Date.now();
+    let toolsUsedThisQuery = 0;
+    this.totalQueries++;
+
     // Agregar mensaje del usuario
     this.messages.push({
       role: 'user',
       content: [{ type: 'text', text: input }],
     });
 
-    // Ejecutar el loop del agente
-    return this.loop();
+    const { response, toolsUsed } = await this.loop();
+
+    toolsUsedThisQuery = toolsUsed;
+    this.totalToolsPerQuery += toolsUsedThisQuery;
+
+    const result = response;
+
+    const endTime = Date.now();
+
+    this.totalResponseTime += (endTime - startTime);
+
+    return result;
   }
 
   /**
    * Loop principal del agente.
    * Continúa hasta que el modelo deje de usar herramientas o se alcance el límite.
    */
-  private async loop(): Promise<string> {
+  private async loop(): Promise<{
+                      response: string;
+                      toolsUsed: number;
+   }>{
     let turn = 0;
+    let toolsUsed = 0;
 
     while (turn < this.maxTurns) {
       turn++;
@@ -86,11 +116,23 @@ export class Agent {
 
       // Si no hay herramientas que ejecutar, devolver texto
       if (response.stopReason !== 'tool_use') {
-        return this.extractText(response);
+        this.totalTurns += turn;
+        if (turn > this.maxObservedTurns) {
+          this.maxObservedTurns = turn;
+        }
+        return {
+          response: this.extractText(response),
+          toolsUsed
+        };
       }
 
       // Ejecutar herramientas y agregar resultados
-      const toolResults = await this.executeTools(response);
+      const {
+        toolResults,
+        executedCount
+      } = await this.executeTools(response);
+
+      toolsUsed += executedCount;
       
       // Agregar resultados como mensaje del usuario
       this.messages.push({
@@ -98,14 +140,28 @@ export class Agent {
         content: toolResults,
       });
     }
+    this.totalTurns += turn;
 
-    return '(Se alcanzó el límite máximo de turnos)';
+    if (turn > this.maxObservedTurns) {
+      this.maxObservedTurns = turn;
+    }
+    return {
+      response: '(Se alcanzó el límite máximo de turnos)',
+      toolsUsed
+    };
   }
 
   /**
    * Ejecuta todas las herramientas solicitadas en la respuesta.
    */
-  private async executeTools(response: Response): Promise<Block[]> {
+  private async executeTools(
+                              response: Response
+                            ): Promise<{
+                              toolResults: Block[];
+                              executedCount: number;
+                            }> 
+  {
+    let executedCount = 0;
     const results: Block[] = [];
 
     for (const block of response.content) {
@@ -115,8 +171,18 @@ export class Agent {
       const toolInput = block.toolInput ?? '{}';
       const toolUseId = block.toolUseId ?? '';
 
-      // Ejecutar la herramienta
+      this.toolExecutions++;
+
+      this.toolUsage[toolName] =
+      (this.toolUsage[toolName] || 0) + 1;
+
+      executedCount++;
+
       const result = await this.tools.execute(toolName, toolInput);
+
+      if (!result.isError) {
+        this.successfulToolExecutions++;
+      }
 
       results.push({
         type: 'tool_result',
@@ -126,7 +192,10 @@ export class Agent {
       });
     }
 
-    return results;
+    return {
+      toolResults: results,
+      executedCount
+    };
   }
 
   /**
@@ -171,4 +240,67 @@ export class Agent {
   estimatedCostUSD(): number {
     return this.provider.estimatedCostUSD();
   }
+
+  averageResponseTimeMs(): number {
+  if (this.totalQueries === 0) return 0;
+
+  return this.totalResponseTime / this.totalQueries;
+}
+
+averageTurnsPerQuery(): number {
+  if (this.totalQueries === 0) return 0;
+
+  return this.totalTurns / this.totalQueries;
+}
+
+toolSuccessRate(): number {
+  if (this.toolExecutions === 0) return 100;
+
+  return (
+    this.successfulToolExecutions /
+    this.toolExecutions
+  ) * 100;
+}
+
+averageToolsPerQuery(): number {
+  if (this.totalQueries === 0) return 0;
+
+  return (
+    this.totalToolsPerQuery /
+    this.totalQueries
+  );
+}
+
+metrics() {
+  return {
+    totalQueries: this.totalQueries,
+
+    averageResponseTimeMs:
+      this.averageResponseTimeMs(),
+
+    averageTurnsPerQuery:
+      this.averageTurnsPerQuery(),
+
+    toolSuccessRate:
+      this.toolSuccessRate(),
+
+    toolExecutions:
+      this.toolExecutions,
+
+    successfulToolExecutions:
+      this.successfulToolExecutions,
+
+    maxObservedTurns:
+      this.maxObservedTurns,
+
+    configuredMaxTurns:
+      this.maxTurns,
+
+    averageToolsPerQuery:
+      this.averageToolsPerQuery(),
+
+    toolUsage:
+      this.toolUsage,
+  };
+}
 }

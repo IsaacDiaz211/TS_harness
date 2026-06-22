@@ -36,6 +36,7 @@ import './commands/tokens';
 import './commands/mcp';
 import './commands/debug';
 import './commands/exit';
+import './commands/metrics';
 
 // Importar funciones de configuración de comandos
 import { setAgentRef as setProviderAgentRef } from './commands/provider';
@@ -44,6 +45,9 @@ import { setAgentRef as setClearAgentRef } from './commands/clear';
 import { setToolsRef } from './commands/tools';
 import { setSubagentsRef } from './commands/subagents';
 import { setAgentRef as setTokensAgentRef } from './commands/tokens';
+import { setAgentRef as setMetricsAgentRef } from './commands/metrics';
+
+
 
 /**
  * Carga el contexto de AGENTS.md si existe.
@@ -151,6 +155,7 @@ async function main() {
   setToolsRef(toolRegistry);
   setSubagentsRef(subagentRegistry);
   setTokensAgentRef(agent);
+  setMetricsAgentRef(agent);
 
   // Configurar debug
   debugStore.setEnabled(process.env.HARNESS_DEBUG === '1' || process.env.HARNESS_DEBUG === 'true');
