@@ -54,6 +54,7 @@ Una vez que el harness está en ejecución, puede utilizar los siguientes comand
 - `/tools` - Listar las herramientas disponibles
 - `/subagents` - Listar los subagentes
 - `/tokens` - Mostrar el uso de tokens
+- `/metrics` - Analizar las metricas de la sesion
 - `/mcp` - Integración con MCP (próximamente)
 - `/debug` - Panel de depuración (próximamente)
 - `/exit` - Salir del harness
